@@ -381,7 +381,8 @@ int main(int argc, char *argv[])
         /* We handle the state request */
         else if (strcmp(line, "ETAT\n") == 0)
         {
-            // TODO
+            /* We send a signal to the display process */
+            kill(displayPid,SIGUSR1);
         }
     }
 
