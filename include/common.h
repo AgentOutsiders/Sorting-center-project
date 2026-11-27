@@ -2,6 +2,7 @@
 #define COMMON_H
 
 #include <stdint.h>
+#include <stdarg.h>
 
 /* We define the package target */
 #define TARGET_PACKAGES 20
@@ -11,6 +12,17 @@
 
 /* We define the named pipe from sorting to display */
 #define FIFO_SORTING_TO_DISPLAY "sorting_to_display.fifo"
+
+
+/* We define the ANSI colour codes for the terminal */
+#define COLOR_RESET   "\033[0m"
+#define COLOR_BLUE    "\033[34m"
+#define COLOR_GREEN   "\033[32m"
+#define COLOR_ORANGE  "\033[38;5;208m"
+#define COLOR_RED     "\033[31m"
+
+/* We define the width of the text inside a box */
+#define BOX_TEXT_WIDTH 30
 
 
 /* We declare the destination areas */
@@ -75,6 +87,9 @@ typedef struct
 
     /* We store areas A, B, C */
     Area areas[AREA_COUNT];
+
+    /* We mark a reply to ETAT (1) or a new package (0) */
+    int isStateRequest;
 }
 CenterStatistics;
 

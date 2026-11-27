@@ -17,9 +17,14 @@
 
 /* Project files */
 #include "common.h"
+#include "box.h"
+
+/* Time */
+#include <time.h>
 
 /* We store the stop request */
 volatile sig_atomic_t stopRequested = 0;
+
 
 /* We raise the stop flag when the signal arrives */
 void handleStop(int signal)
@@ -27,11 +32,129 @@ void handleStop(int signal)
     stopRequested = 1;
 }
 
-/* We show the center statistics */
+
+/* We convert an area id into its letter */
+static char areaIdToChar(AreaId areaId)
+{
+    switch (areaId)
+    {
+        case AREA_A: 
+            return 'A';
+
+        case AREA_B: 
+            return 'B';
+
+        case AREA_C: 
+            return 'C';
+
+        default: 
+            return '?';
+    }
+}
+
+
+/* We show the last package and the center state in a box */
 static void showStatistics(const CenterStatistics *stats)
 {
-    printf("Number of package processed : %d\n", stats->numberOfPackageProcessed);
-    printf("Total weight : %.2f\n", stats->totalWeight);
+    char text[64];
+    const Package *lastPackage = &stats->lastPackageReceived;
+
+    printBoxTop();
+
+    /* We show the area of the last package, in its colour */
+    snprintf(text, sizeof(text), "[Zone %c]", areaIdToChar(lastPackage->packageDestination));
+    printBoxLine(areaColor(lastPackage->packageDestination), text);
+
+    snprintf(text, sizeof(text), "   Package : %u", lastPackage->packageId);
+    printBoxLine(COLOR_RESET, text);
+
+    snprintf(text, sizeof(text), "   Weight  : %.2f kg", lastPackage->packageWeight);
+    printBoxLine(COLOR_RESET, text);
+
+    printBoxLine(COLOR_RESET, "");
+
+    /* We show the global state of the center */
+    printBoxLine(COLOR_RESET, "[Center]");
+
+    snprintf(text, sizeof(text), "   Packages     : %d / %d", stats->numberOfPackageProcessed, TARGET_PACKAGES);
+    printBoxLine(COLOR_RESET, text);
+
+    snprintf(text, sizeof(text), "   Total weight : %.2f kg", stats->totalWeight);
+    printBoxLine(COLOR_RESET, text);
+
+    printBoxBottom();
+
+    /* We leave a blank line and show the prompt again */
+    printf("\n");
+    printPrompt();
+}
+
+
+/* We write a separator line at the start of each session */
+static void logSessionStart(void)
+{
+    /* We create the logs folder if it does not exist */
+    if (mkdir("logs", 0777) == -1 && errno != EEXIST)
+    {
+        perror("mkdir");
+        return;
+    }
+
+    /* We open the log file in append mode */
+    FILE *logFile = fopen("logs/packages.log", "a");
+    if (logFile == NULL)
+    {
+        perror("fopen");
+        return;
+    }
+
+    /* We get the current local time */
+    time_t currentTime = time(NULL);
+    struct tm *timeInfo = localtime(&currentTime);
+
+    /* We format the time into a readable string */
+    char timeBuffer[26];
+    strftime(timeBuffer, sizeof(timeBuffer), "%Y-%m-%d %H:%M:%S", timeInfo);
+
+    /* We write the separator line */
+    fprintf(logFile, "\n<================== New session : %s ==================>\n", timeBuffer);
+
+    /* We close the file, which saves the line on disk */
+    fclose(logFile);
+}
+
+
+/* We write the last package into the log file */
+static void logPackage(const CenterStatistics *stats)
+{
+    /* We create the logs folder if it does not exist */
+    if (mkdir("logs", 0777) == -1 && errno != EEXIST)
+    {
+        perror("mkdir");
+        return;
+    }
+
+    /* We open the log file in append mode */
+    FILE *logFile = fopen("logs/packages.log", "a");
+    if (logFile == NULL)
+    {
+        perror("fopen");
+        return;
+    }
+
+    /* We get the current local time */
+    time_t currentTime = time(NULL);
+    struct tm *timeInfo = localtime(&currentTime);
+
+    /* We format the time into a readable string */
+    char timeBuffer[26];
+    strftime(timeBuffer, sizeof(timeBuffer), "%Y-%m-%d %H:%M:%S", timeInfo);
+
+    /* We write one line for the package */
+    fprintf(logFile, "Date : %s | Package ID : %u | Area : %c | Weight : %.2f kg\n", timeBuffer, stats->lastPackageReceived.packageId, areaIdToChar(stats->lastPackageReceived.packageDestination), stats->lastPackageReceived.packageWeight);
+
+    /* We close the file, which saves the line on disk */
+    fclose(logFile);
 }
 
 
@@ -70,12 +193,16 @@ int main(int argc, char *argv[])
         exit(EXIT_FAILURE);
     }
 
+    /* We mark the start of a new session in the log file */
+    logSessionStart();
+
     /* We read the center state until sorting closes the pipe */
     CenterStatistics centerStatistics;
     while (!stopRequested && read(fifoFd, &centerStatistics, sizeof(centerStatistics)) > 0)
     {
         /* We show the global stats */
         showStatistics(&centerStatistics);
+        logPackage(&centerStatistics);
     }
     
     /* We empty the pipe after SIGTERM */
@@ -83,6 +210,7 @@ int main(int argc, char *argv[])
     {
         /* We show the states that were still waiting in the pipe */
         showStatistics(&centerStatistics);
+        logPackage(&centerStatistics);
     }
 
     /* We close the named pipe */

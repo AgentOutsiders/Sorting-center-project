@@ -15,8 +15,8 @@ TARGETS = bin/main bin/sorting bin/display
 all: $(TARGETS)
 
 # On crée un exécutable à partir de son fichier objet
-bin/%: build/%.o
-	$(CC) $(LDFLAGS) $< -o $@
+bin/%: build/%.o build/box.o
+	$(CC) $(LDFLAGS) $^ -o $@
 
 # On compile un .c en .o, et on recompile si common.h change
 build/%.o: src/%.c include/common.h

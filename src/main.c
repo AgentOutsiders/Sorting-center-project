@@ -20,6 +20,7 @@
 
 /* Project files */
 #include "common.h"
+#include "box.h"
 
 /* We store the stop request */
 volatile sig_atomic_t stopRequested = 0;
@@ -88,6 +89,10 @@ int main(int argc, char *argv[])
 
     /* We read commands until the end or a signal */
     char line[1024];
+
+    /* We show the first prompt */
+    printPrompt();
+
     while (!stopRequested && fgets(line, sizeof(line), stdin) != NULL)
     {
         /* We send a package */
@@ -112,7 +117,12 @@ int main(int argc, char *argv[])
         /* We report an unknown command */
         else
         {
-            fprintf(stderr, "Unknown command: %s", line);
+            printBoxTop();
+            printBoxLine(COLOR_RED, "[Error]");
+            printBoxLine(COLOR_RESET, "   Unknown command");
+            printBoxBottom();
+            printf("\n");
+            printPrompt();
         }
     }
 

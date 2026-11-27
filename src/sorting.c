@@ -23,6 +23,11 @@
 
 /* Project files */
 #include "common.h"
+#include "box.h"
+
+/* We define the size of the accepted ids list, with a margin for the stop */
+#define MAX_ACCEPTED_IDS (TARGET_PACKAGES + 10)
+
 
 /* We store the anonymous pipes globally */
 int pipeToRouting[2];
@@ -56,10 +61,41 @@ static int letterToArea(char letter)
 }
 
 
+/* We show an error box, then the prompt again */
+static void showError(const char *text)
+{
+    printBoxTop();
+    printBoxLine(COLOR_RED, "[Error]");
+    printBoxLine(COLOR_RESET, text);
+    printBoxBottom();
+    printf("\n");
+    printPrompt();
+}
+
+
+/* We check if an id is already in the accepted ids list */
+static int isIdAlreadyUsed(const uint32_t acceptedIds[], int idCount, uint32_t packageId)
+{
+    for (int i = 0; i < idCount; i++)
+    {
+        if (acceptedIds[i] == packageId)
+        {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+
 /* We validate packages and send them to their area */
 void *routingRoutine(void *arg)
 {
     char line[1024];
+    char text[64];
+
+    /* We keep the ids of the accepted packages */
+    uint32_t acceptedIds[MAX_ACCEPTED_IDS];
+    int idCount = 0;
 
     /* We read commands until the 'main' thread closes the pipe */
     while (read(pipeToRouting[0], line, sizeof(line)) > 0)
@@ -74,7 +110,7 @@ void *routingRoutine(void *arg)
         /* We reject a bad format or weight */
         if (nbExtracted != 3 || package.packageWeight <= 0)
         {
-            fprintf(stderr, "Invalid package format or weight : %s", line);
+            showError("   Invalid format or weight");
             continue;
         }
 
@@ -82,8 +118,24 @@ void *routingRoutine(void *arg)
         AreaId destination = letterToArea(charDestination);
         if (destination == AREA_COUNT)
         {
-            fprintf(stderr, "Invalid destination : %s", line);
+            snprintf(text, sizeof(text), "   Invalid destination : %c", charDestination);
+            showError(text);
             continue;
+        }
+
+        /* We reject an id that was already used */
+        if (isIdAlreadyUsed(acceptedIds, idCount, package.packageId))
+        {
+            snprintf(text, sizeof(text), "   ID already used : %u", package.packageId);
+            showError(text);
+            continue;
+        }
+
+        /* We remember the id, if there is still room */
+        if (idCount < MAX_ACCEPTED_IDS)
+        {
+            acceptedIds[idCount] = package.packageId;
+            idCount++;
         }
 
         /* We send the package to its area */
@@ -96,7 +148,6 @@ void *routingRoutine(void *arg)
     {
         close(pipeToArea[i][1]);
     }
-
     return NULL;
 }
 
@@ -117,7 +168,6 @@ void *areaRoutine(void *arg)
         /* We update the area stats */
         area.totalPackages++;
         area.totalWeight += package.packageWeight;
-        printf("Area %c: package %u received (%.2f kg), total %d packages, %.2f kg\n", 'A' + areaId, package.packageId, package.packageWeight, area.totalPackages, area.totalWeight);
 
         /* We send the package to the supervision thread */
         write(pipeToSupervision[1], &package, sizeof(package));
@@ -324,14 +374,14 @@ int main(int argc, char *argv[])
         /* We stop on QUIT */
         else if (strcmp(line, "QUIT\n") == 0)
         {
-            /* We stop display later, once supervision is done (to avoid SIGPIPE) */
+            /* We stop display later, once supervision is done */
             break;
         }
 
         /* We handle the state request */
         else if (strcmp(line, "ETAT\n") == 0)
         {
-            /* TODO: ask the supervision thread for the current state */
+            // TODO
         }
     }
 
