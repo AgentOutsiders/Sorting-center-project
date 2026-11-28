@@ -83,9 +83,6 @@ typedef struct
 
     /* We store areas A, B, C */
     Area areas[AREA_COUNT];
-
-    /* We mark a reply to ETAT (1) or a new package (0) */
-    int isStateRequest;
 }
 CenterStatistics;
 
