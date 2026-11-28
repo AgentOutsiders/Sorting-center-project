@@ -1,4 +1,7 @@
+/* General functions */
 #include <stdio.h>
+
+/* Project files */
 #include "box.h"
 
 /* We give the colour of an area */
