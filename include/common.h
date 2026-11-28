@@ -2,7 +2,6 @@
 #define COMMON_H
 
 #include <stdint.h>
-#include <stdarg.h>
 
 /* We define the package target */
 #define TARGET_PACKAGES 20
@@ -20,9 +19,6 @@
 #define COLOR_GREEN   "\033[32m"
 #define COLOR_ORANGE  "\033[38;5;208m"
 #define COLOR_RED     "\033[31m"
-
-/* We define the width of the text inside a box */
-#define BOX_TEXT_WIDTH 30
 
 
 /* We declare the destination areas */

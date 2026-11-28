@@ -54,6 +54,9 @@ dkms.conf
 # debug information files
 *.dwo
 
+# Named pipes created at runtime
+*.fifo
+
 # Project build outputs and logs
 build/*
 !build/.gitkeep
@@ -61,3 +64,4 @@ bin/*
 !bin/.gitkeep
 logs/*
 !logs/.gitkeep
+web/dashboard.html

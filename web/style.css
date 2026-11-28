@@ -1,0 +1,186 @@
+/* Whole page */
+body
+{
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background-color: #1e1e2e;
+    color: #e0e0e0;
+}
+
+/* Header with the logo and the title */
+.header
+{
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 15px 30px;
+    background-color: #2a2a3d;
+}
+
+.header h1
+{
+    font-size: 22px;
+}
+
+.logo
+{
+    width: 40px;
+    height: 40px;
+}
+
+/* Main content */
+.dashboard
+{
+    max-width: 900px;
+    margin: 30px auto 10px auto;
+    padding: 0 20px;
+}
+
+/* Common style for every block */
+.progress,
+.stat,
+.zone,
+.history
+{
+    background-color: #2a2a3d;
+    border-radius: 10px;
+    padding: 15px 20px;
+    margin-bottom: 20px;
+}
+
+/* Texts inside the blocks */
+.stat h3,
+.zone h3
+{
+    margin: 12px 0;
+}
+
+.stat p,
+.zone p
+{
+    margin: 8px 0;
+}
+
+/* Progress bar */
+.bar
+{
+    height: 20px;
+    background-color: #44445a;
+    border-radius: 10px;
+}
+
+.bar-fill
+{
+    height: 100%;
+    background-color: #f5a623;
+    border-radius: 10px;
+}
+
+/* Blocks side by side */
+.stats,
+.zones
+{
+    display: flex;
+    gap: 20px;
+}
+
+.stat,
+.zone
+{
+    flex: 1;
+}
+
+/* Centered key figures and areas */
+.stat,
+.zone
+{
+    text-align: center;
+}
+
+.stat h3
+{
+    font-size: 26px;
+}
+
+.zone h3
+{
+    font-size: 22px;
+}
+
+/* Numbers */
+.value
+{
+    font-size: 20px;
+}
+
+/* One color per area */
+.zone-a
+{
+    border-top: 5px solid #2196f3;
+}
+
+.zone-b
+{
+    border-top: 5px solid #4caf50;
+}
+
+.zone-c
+{
+    border-top: 5px solid #f44336;
+}
+
+/* History table */
+.history
+{
+    margin-bottom: 0;
+    text-align: center;
+}
+
+.history table
+{
+    margin: 0 auto 10px auto;
+    border-collapse: collapse;
+    text-align: center;
+}
+
+.history th,
+.history td
+{
+    padding: 8px 30px;
+    border: 1px solid #55556e;
+}
+
+.history th
+{
+    background-color: #353550;
+}
+
+/* Footer with the team */
+.footer
+{
+    text-align: center;
+    padding: 10px;
+    color: #9a9ab0;
+    font-size: 14px;
+}
+
+.footer p
+{
+    margin: 5px 0;
+}
+
+/* Area colours for text */
+.area-a
+{
+    color: #2196f3;
+}
+
+.area-b
+{
+    color: #4caf50;
+}
+
+.area-c
+{
+    color: #f44336;
+}
