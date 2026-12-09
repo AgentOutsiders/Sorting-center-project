@@ -24,7 +24,7 @@ Ce projet est une simulation en C du fonctionnement simplifié d'un centre de tr
 <!-- |-------------------------------------------------------------------------------------------| -->
 ## Technologies utilisées
 
-![C](https://img.shields.io/badge/C-00599C?logo=c&logoColor=white&style=for-the-badge) ![Linux](https://img.shields.io/badge/Linux-FCC624?logo=linux&logoColor=black&style=for-the-badge) ![HTML5](https://img.shields.io/badge/HTML5-E34F26?logo=html5&logoColor=white&style=for-the-badge) ![CSS3](https://img.shields.io/badge/CSS3-1572B6?logo=css3&logoColor=white&style=for-the-badge) ![Visual Studio Code](https://img.shields.io/badge/Visual%20Studio%20Code-007ACC?logo=visualstudiocode&logoColor=white&style=for-the-badge) ![Git](https://img.shields.io/badge/Git-F05032?logo=git&logoColor=white&style=for-the-badge) ![GitHub](https://img.shields.io/badge/GitHub-181717?logo=github&logoColor=white&style=for-the-badge)
+![C](https://img.shields.io/badge/C-00599C?logo=c&logoColor=white&style=for-the-badge) ![Linux](https://img.shields.io/badge/Linux-FCC624?logo=linux&logoColor=black&style=for-the-badge) ![HTML5](https://img.shields.io/badge/HTML5-E34F26?logo=html5&logoColor=white&style=for-the-badge) ![CSS3](https://img.shields.io/badge/CSS3-1572B6?logo=css3&logoColor=white&style=for-the-badge) ![Visual Studio Code](https://img.shields.io/badge/Visual%20Studio%20Code-007ACC?logo=visualstudiocode&logoColor=white&style=for-the-badge) ![Git](https://img.shields.io/badge/Git-F05032?logo=git&logoColor=white&style=for-the-badge) ![GitHub](https://img.shields.io/badge/GitHub-181717?logo=github&logoColor=white&style=for-the-badge) ![Make](https://img.shields.io/badge/Make-427819?logo=gnu&logoColor=white&style=for-the-badge)
 
 <!-- |-------------------------------------------------------------------------------------------| -->
 <!-- |                                       À PROPOS                                            | -->
@@ -40,7 +40,7 @@ Le centre est composé de trois processus lancés en chaîne. Le processus main 
 </p>
 
 <p align="justify">
-L'ensemble est développé en C avec les appels système POSIX et la bibliothèque POSIX Threads. Les processus et les threads communiquent par pipes nommés, pipes anonymes et signaux. Le tableau de bord est une page HTML et CSS écrite directement par le processus d'affichage, sans serveur ni bibliothèque supplémentaire.
+L'ensemble est développé en C avec les appels système POSIX et la bibliothèque POSIX Threads. Les processus et les threads communiquent par pipes nommés, pipes anonymes et signaux. Le tableau de bord est une page HTML et CSS écrite directement par le processus d'affichage, sans bibliothèque supplémentaire.
 </p>
 
 <!-- |-------------------------------------------------------------------------------------------| -->
@@ -62,6 +62,13 @@ Le tableau ci-dessous résume les différentes liaisons du centre et le mécanis
 | Supervision → thread principal, quand l'objectif est atteint | Signal SIGUSR1 |
 | Processus tri → processus affichage, pour la commande ETAT | Signal SIGUSR1 |
 | Processus tri → processus main et affichage, pour l'arrêt | Signal SIGTERM |
+
+**Schéma de l'architecture :**
+
+<div align="center">
+  <img src="docs/images/image.png" alt="Schéma de l'architecture" width="800"/>
+</div>
+<br>
 
 <!-- |-------------------------------------------------------------------------------------------| -->
 <!-- |                                        APERÇU                                             | -->
@@ -119,7 +126,6 @@ make
 <p align="justify">
 <b>Journal et tableau de bord :</b> Le journal des colis se trouve dans le fichier logs/packages.log. Pour suivre le centre en direct, il faut ouvrir le dossier du projet dans Visual Studio Code, puis lancer le fichier web/dashboard.html avec l'extension Live Server en cliquant sur le bouton Go Live en bas à droite de l'éditeur. La page se met à jour à chaque colis traité.
 </p>
-<br>
 
 <!-- |-------------------------------------------------------------------------------------------| -->
 <!-- |                                    STRUCTURE DU PROJET                                    | -->
@@ -154,7 +160,6 @@ Sorting-center-project/
 <p align="justify">
 Le programme doit être lancé depuis la racine du projet, sans quoi les processus ne se trouvent pas entre eux. Le tableau de bord web ne se recharge automatiquement qu'avec l'extension Live Server : ouvert directement dans un navigateur, il faut actualiser la page manuellement pour voir les nouvelles valeurs. Enfin, interrompre le programme avec Ctrl+C plutôt qu'avec la commande QUIT arrête les processus sans passer par l'arrêt propre, et peut laisser les pipes nommés sur le disque.
 </p>
-<br>
 
 <!-- |-------------------------------------------------------------------------------------------| -->
 <!-- |                                       CONTRIBUTEURS                                       | -->
