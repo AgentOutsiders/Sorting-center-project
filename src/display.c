@@ -15,12 +15,16 @@
 /* Signals */
 #include <signal.h>
 
+/* Time */
+#include <time.h>
+
 /* Project files */
 #include "common.h"
 #include "box.h"
 
-/* Time */
-#include <time.h>
+/* We define how many recent packages the dashboard shows */
+#define HISTORY_SIZE 5
+
 
 /* We store the stop request */
 volatile sig_atomic_t stopRequested = 0;
@@ -28,8 +32,6 @@ volatile sig_atomic_t stopRequested = 0;
 /* We store the center state request */
 volatile sig_atomic_t stateRequested = 0;
 
-/* We define how many recent packages the dashboard shows */
-#define HISTORY_SIZE 5
 
 /* We raise the stop flag when the signal arrives */
 void handleStop(int signal)
@@ -37,28 +39,23 @@ void handleStop(int signal)
     stopRequested = 1;
 }
 
+
 /* We raise the state flag when the signal arrives */
 void handleState(int signal)
 {
     stateRequested = 1;
 }
 
+
 /* We convert an area id into its letter */
 static char areaIdToChar(AreaId areaId)
 {
     switch (areaId)
     {
-        case AREA_A: 
-            return 'A';
-
-        case AREA_B: 
-            return 'B';
-
-        case AREA_C: 
-            return 'C';
-
-        default: 
-            return '?';
+        case AREA_A: return 'A';
+        case AREA_B: return 'B';
+        case AREA_C: return 'C';
+        default:     return '?';
     }
 }
 
@@ -99,13 +96,15 @@ static void showStatistics(const CenterStatistics *stats)
     printPrompt();
 }
 
-/* We show the center state after the state request*/
+
+/* We show the state of every area and of the center, after a state request */
 static void showState(const CenterStatistics *stats)
 {
     char text[64];
+
     printBoxTop();
 
-    /* We show all the area states in the correct area colour */
+    /* We show the state of each area, in its colour */
     for (int i = 0; i < AREA_COUNT; i++)
     {
         snprintf(text, sizeof(text), "[Zone %c]", areaIdToChar(AREA_A + i));
@@ -119,7 +118,7 @@ static void showState(const CenterStatistics *stats)
 
         printBoxLine(COLOR_RESET, "");
     }
-    
+
     /* We show the global state of the center */
     printBoxLine(COLOR_RESET, "[Center]");
 
@@ -135,6 +134,7 @@ static void showState(const CenterStatistics *stats)
     printf("\n");
     printPrompt();
 }
+
 
 /* We write a separator line at the start of each session */
 static void logSessionStart(void)
@@ -197,7 +197,11 @@ static void logPackage(const CenterStatistics *stats)
     strftime(timeBuffer, sizeof(timeBuffer), "%Y-%m-%d %H:%M:%S", timeInfo);
 
     /* We write one line for the package */
-    fprintf(logFile, "Date : %s | Package ID : %u | Area : %c | Weight : %.2f kg\n", timeBuffer, stats->lastPackageReceived.packageId, areaIdToChar(stats->lastPackageReceived.packageDestination), stats->lastPackageReceived.packageWeight);
+    fprintf(logFile, "Date : %s | Package ID : %u | Area : %c | Weight : %.2f kg\n",
+            timeBuffer,
+            stats->lastPackageReceived.packageId,
+            areaIdToChar(stats->lastPackageReceived.packageDestination),
+            stats->lastPackageReceived.packageWeight);
 
     /* We close the file, which saves the line on disk */
     fclose(logFile);
@@ -291,7 +295,7 @@ static void writeDashboard(const CenterStatistics *stats, const Package recentPa
     {
         char areaLetter = areaIdToChar(stats->lastPackageReceived.packageDestination);
 
-        fprintf(file, "                <p class=\"value\">#%u → <span class=\"area-%c\">Zone %c</span></p>\n",
+        fprintf(file, "                <p class=\"value\">ID : %u | Zone : <span class=\"area-%c\">%c</span></p>\n",
                 stats->lastPackageReceived.packageId, areaLetter + ('a' - 'A'), areaLetter);
         fprintf(file, "                <p>%.2f kg</p>\n", stats->lastPackageReceived.packageWeight);
     }
@@ -357,14 +361,24 @@ static void writeDashboard(const CenterStatistics *stats, const Package recentPa
 
     /* We write the footer with the team */
     fprintf(file, "    <footer class=\"footer\">\n");
-    fprintf(file, "        <p>Peignier Maxime · Danrée Alexis · Herlin Yanis</p>\n");
-    fprintf(file, "        <p>IUT Robert Schuman · 2026 - 2027</p>\n");
+    fprintf(file, "        <p>Peignier Maxime - Danrée Alexis - Herlin Yanis</p>\n");
+    fprintf(file, "        <p>IUT Robert Schuman - 2026-2027</p>\n");
     fprintf(file, "    </footer>\n");
     fprintf(file, "</body>\n");
     fprintf(file, "</html>\n");
 
     /* We close the file, which saves the page on disk */
     fclose(file);
+}
+
+
+/* We show, log and publish a new state received from sorting */
+static void handleNewState(const CenterStatistics *stats, Package recentPackages[], int *recentCount)
+{
+    showStatistics(stats);
+    logPackage(stats);
+    addToHistory(recentPackages, recentCount, stats->lastPackageReceived);
+    writeDashboard(stats, recentPackages, *recentCount);
 }
 
 
@@ -406,7 +420,7 @@ int main(int argc, char *argv[])
         perror("sigaction");
         exit(EXIT_FAILURE);
     }
-    
+
     /* We open the named pipe for reading */
     int fifoFd = open(FIFO_SORTING_TO_DISPLAY, O_RDONLY);
     if (fifoFd == -1)
@@ -418,20 +432,21 @@ int main(int argc, char *argv[])
     /* We mark the start of a new session in the log file */
     logSessionStart();
 
-    /* We read the center state until sorting closes the pipe */
+    /* We start with an empty center state */
     CenterStatistics centerStatistics = {0};
 
-        /* We keep the last packages for the dashboard history */
+    /* We keep the last packages for the dashboard history */
     Package recentPackages[HISTORY_SIZE];
     int recentCount = 0;
 
     /* We write an empty dashboard at launch */
     writeDashboard(&centerStatistics, recentPackages, recentCount);
 
+    /* We read the center state until sorting closes the pipe or asks us to stop */
     while (!stopRequested)
     {
         /* We show the state if it was requested */
-        if(stateRequested)
+        if (stateRequested)
         {
             stateRequested = 0;
             showState(&centerStatistics);
@@ -440,12 +455,9 @@ int main(int argc, char *argv[])
         ssize_t nbRead = read(fifoFd, &centerStatistics, sizeof(centerStatistics));
 
         /* We received a new state */
-        if(nbRead > 0)
+        if (nbRead > 0)
         {
-            showStatistics(&centerStatistics);
-            logPackage(&centerStatistics);
-            addToHistory(recentPackages, &recentCount, centerStatistics.lastPackageReceived);
-            writeDashboard(&centerStatistics, recentPackages, recentCount);
+            handleNewState(&centerStatistics, recentPackages, &recentCount);
         }
 
         /* A signal interrupted the waiting read: we loop again to handle the signal */
@@ -467,15 +479,11 @@ int main(int argc, char *argv[])
             break;
         }
     }
-    
-    /* We empty the pipe after SIGTERM */
+
+    /* We empty the pipe after SIGTERM, to handle the states still waiting */
     while (read(fifoFd, &centerStatistics, sizeof(centerStatistics)) > 0)
     {
-        /* We show the states that were still waiting in the pipe */
-        showStatistics(&centerStatistics);
-        logPackage(&centerStatistics);
-        addToHistory(recentPackages, &recentCount, centerStatistics.lastPackageReceived);
-        writeDashboard(&centerStatistics, recentPackages, recentCount);
+        handleNewState(&centerStatistics, recentPackages, &recentCount);
     }
 
     /* We close the named pipe */

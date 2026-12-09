@@ -49,14 +49,14 @@ int main(int argc, char *argv[])
     /* We make a child to launch the sorting process */
     pid_t sortingPid = fork();
 
-    if(sortingPid == -1)
+    if (sortingPid == -1)
     {
         perror("fork");
         return EXIT_FAILURE;
     }
 
     /* In the child, we replace the program with sorting */
-    if(sortingPid == 0)
+    if (sortingPid == 0)
     {
         char *args[] = {"./bin/sorting", NULL};
         execvp(args[0], args);
@@ -87,12 +87,12 @@ int main(int argc, char *argv[])
         exit(EXIT_FAILURE);
     }
 
-    /* We read commands until the end or a signal */
     char line[1024];
 
     /* We show the first prompt */
     printPrompt();
 
+    /* We read commands until the end or a signal */
     while (!stopRequested && fgets(line, sizeof(line), stdin) != NULL)
     {
         /* We send a package */
@@ -136,7 +136,7 @@ int main(int argc, char *argv[])
         perror("waitpid");
         return EXIT_FAILURE;
     }
-    if(WIFEXITED(status))
+    if (WIFEXITED(status))
     {
         printf("Sorting (pid : %d) finished normally, code = %d\n",
             sortingPid, WEXITSTATUS(status));

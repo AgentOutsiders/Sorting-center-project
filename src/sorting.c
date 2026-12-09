@@ -148,6 +148,7 @@ void *routingRoutine(void *arg)
     {
         close(pipeToArea[i][1]);
     }
+
     return NULL;
 }
 
@@ -241,17 +242,17 @@ void *supervisionRoutine(void *arg)
 
 int main(int argc, char *argv[])
 {
-    /* We make a child to launch the display process */
+    /* We make a child to launch the display process, before creating any thread */
     pid_t displayPid = fork();
 
-    if(displayPid == -1)
+    if (displayPid == -1)
     {
         perror("fork");
         return EXIT_FAILURE;
     }
 
     /* In the child, we replace the program with display */
-    if(displayPid == 0)
+    if (displayPid == 0)
     {
         char *args[] = {"./bin/display", NULL};
         execvp(args[0], args);
@@ -378,11 +379,10 @@ int main(int argc, char *argv[])
             break;
         }
 
-        /* We handle the state request */
+        /* We ask display to show the current state */
         else if (strcmp(line, "ETAT\n") == 0)
         {
-            /* We send a signal to the display process */
-            kill(displayPid,SIGUSR1);
+            kill(displayPid, SIGUSR1);
         }
     }
 
@@ -421,14 +421,15 @@ int main(int argc, char *argv[])
         perror("waitpid");
         return EXIT_FAILURE;
     }
-    if(WIFEXITED(status))
+    if (WIFEXITED(status))
     {
         printf("Display (pid : %d) finished normally, code = %d\n",
             displayPid, WEXITSTATUS(status));
     }
     else if (WIFSIGNALED(status))
     {
-        printf("Display (pid %d) killed by signal %d\n", displayPid, WTERMSIG(status));
+        printf("Display (pid %d) killed by signal %d\n",
+            displayPid, WTERMSIG(status));
     }
 
     /* We remove the named pipe to display */
